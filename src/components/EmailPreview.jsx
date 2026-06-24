@@ -1,6 +1,7 @@
 import React from 'react';
 import theme from '../theme';
 import { getContentForVariant } from '../content/emailContent';
+import { useBlockState, resolveEmailContent } from '../store/blockStore';
 
 function PencilIcon() {
   return (
@@ -130,6 +131,7 @@ function Section({ id, status, label, edited, onEdit, children }) {
 export default function EmailPreview({
   variant,
   content: contentProp,
+  templateRef,
   sectionStatus,
   onAccept,
   onEdit,
@@ -137,7 +139,13 @@ export default function EmailPreview({
   width = 640,
   scale = 1,
 }) {
-  const baseContent = contentProp || getContentForVariant(variant);
+  // Subscribe to the block store so block edits flow into the preview live.
+  // When a templateRef is supplied, the email resolves its content straight
+  // from that template version's referenced blocks; otherwise it falls back to
+  // the explicit content prop (used by the RC Club AI-suggestion flow).
+  useBlockState();
+  const blockContent = templateRef ? resolveEmailContent(templateRef.templateId, templateRef.versionId) : null;
+  const baseContent = blockContent || contentProp || getContentForVariant(variant);
 
   // Resolve per-section status + content; default to 'static' (no border, no action bar).
   const resolve = (key) => ({

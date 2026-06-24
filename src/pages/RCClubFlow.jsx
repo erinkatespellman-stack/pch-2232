@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import Shell from '../components/Shell';
 import EmailPreview from '../components/EmailPreview';
@@ -23,6 +23,9 @@ import {
 } from '../store/rcClubStore';
 import { publishVersion } from '../store/versionsStore';
 import { DEFAULT_CONTENT, LIBRARY_IMAGES } from '../content/emailContent';
+
+// The Default email version is composed from these content blocks.
+const DEFAULT_REF = { templateId: 'pre-arrival-email', versionId: 'default' };
 
 function PrimaryButton({ children, onClick, style, disabled }) {
   const [hover, setHover] = useState(false);
@@ -665,26 +668,15 @@ export default function RCClubFlow() {
     triggerSurvey();
   };
 
-  const resolvedSections = useMemo(() => {
-    if (activeTab === 'default') {
-      return {
-        hero: { status: 'static', content: DEFAULT_CONTENT.hero },
-        body: { status: 'static', content: DEFAULT_CONTENT.body },
-        amenities: { status: 'static', content: DEFAULT_CONTENT.amenities },
-      };
-    }
-    return rcState.sections;
-  }, [activeTab, rcState.sections]);
-
-  const editingKey = rcState.editingKey;
+  // The Default version renders straight from content blocks (pre-arrival-email
+  // · default), so edits made in the Content Blocks library flow through here
+  // live. The RC Club tab keeps its AI accept/edit/reject section model.
+  const isDefaultTab = activeTab === 'default';
   const isCompare = activeTab === 'compare';
   const showSidebar = activeTab === 'rc-club';
 
-  const staticDefault = {
-    hero: { status: 'static', content: DEFAULT_CONTENT.hero },
-    body: { status: 'static', content: DEFAULT_CONTENT.body },
-    amenities: { status: 'static', content: DEFAULT_CONTENT.amenities },
-  };
+  const editingKey = rcState.editingKey;
+
   const staticRC = {
     hero: { status: 'static', content: rcState.sections.hero.content },
     body: { status: 'static', content: rcState.sections.body.content },
@@ -729,12 +721,12 @@ export default function RCClubFlow() {
             <main style={{ flex: 1, overflowY: 'auto', padding: '28px 32px 60px', background: theme.color.appBg }}>
               <div style={{ display: 'flex', gap: 28, justifyContent: 'center', alignItems: 'flex-start', flexWrap: 'wrap' }}>
                 {[
-                  { label: 'Default', sections: staticDefault },
+                  { label: 'Default', templateRef: DEFAULT_REF },
                   { label: 'RC Club', sections: staticRC },
                 ].map((col) => (
                   <div key={col.label} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 12 }}>
                     <div style={{ fontSize: 13, fontWeight: 700, color: theme.color.textMuted, letterSpacing: 0.4, textTransform: 'uppercase' }}>{col.label}</div>
-                    <EmailPreview sectionStatus={col.sections} content={DEFAULT_CONTENT} width={440} />
+                    <EmailPreview templateRef={col.templateRef} sectionStatus={col.sections} content={DEFAULT_CONTENT} width={440} />
                   </div>
                 ))}
               </div>
@@ -744,7 +736,8 @@ export default function RCClubFlow() {
               <main style={{ flex: 1, overflowY: 'auto', padding: '32px 32px 80px', background: theme.color.appBg, display: 'flex', justifyContent: 'center' }}>
                 <div style={{ width: '100%', maxWidth: 720 }}>
                   <EmailPreview
-                    sectionStatus={resolvedSections}
+                    templateRef={isDefaultTab ? DEFAULT_REF : undefined}
+                    sectionStatus={isDefaultTab ? undefined : rcState.sections}
                     content={DEFAULT_CONTENT}
                     onAccept={handleAccept}
                     onEdit={handleEdit}

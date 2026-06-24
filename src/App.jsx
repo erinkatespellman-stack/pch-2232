@@ -1,6 +1,7 @@
 import React from 'react';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import Library from './pages/Library';
+import BlockDetail from './pages/BlockDetail';
 import VersionsGrid from './pages/VersionsGrid';
 import ChooseAudience from './pages/ChooseAudience';
 import CreatingVersion from './pages/CreatingVersion';
@@ -17,6 +18,8 @@ export default function App() {
       <Routes>
         <Route path="/" element={<Library />} />
         <Route path="/library" element={<Navigate to="/" replace />} />
+        <Route path="/blocks" element={<Library initialTab="blocks" />} />
+        <Route path="/blocks/:blockId" element={<BlockDetail />} />
         <Route path="/versions" element={<VersionsGrid />} />
         <Route path="/versions/audience" element={<ChooseAudience />} />
         <Route path="/versions/creating" element={<CreatingVersion />} />

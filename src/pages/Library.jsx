@@ -4,10 +4,16 @@ import Shell from '../components/Shell';
 import AudienceLibraryModal from '../components/AudienceLibraryModal';
 import GuideAIModal from '../components/GuideAIModal';
 import ReviewAmenitiesModal from '../components/ReviewAmenitiesModal';
+import CreateBlockModal from '../components/CreateBlockModal';
 import MicroSurvey from '../components/MicroSurvey';
+import BlockCard from '../components/BlockCard';
 import theme from '../theme';
 import { trackPageVisit, trackClick, trackSurveyResponse, getMode } from '../tracking/sessionTracker';
-import { getFeaturesByCategory, completeDiscovery, useAmenityState, setDiscoveryAudience } from '../store/amenityStore';
+import { completeDiscovery, getAmenityState, setDiscoveryAudience } from '../store/amenityStore';
+import { useBlockState, getBlocksByComponent, addAmenityBlocks, duplicateBlock } from '../store/blockStore';
+import { COMPONENTS, COMPONENT_ORDER, AMENITY_CATEGORIES, TEMPLATES, TEMPLATE_KIND } from '../content/blocks';
+
+// ──────── Icons ────────
 
 function ChevronDown() {
   return (
@@ -16,22 +22,6 @@ function ChevronDown() {
     </svg>
   );
 }
-
-function AccordionChevron({ open }) {
-  return (
-    <svg
-      width="14"
-      height="14"
-      viewBox="0 0 14 14"
-      fill="none"
-      aria-hidden
-      style={{ transform: open ? 'rotate(90deg)' : 'rotate(0deg)', transition: `transform ${theme.motion.fast}`, flexShrink: 0 }}
-    >
-      <path d="M5 2.5 9.5 7 5 11.5" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
-  );
-}
-
 function SearchIcon() {
   return (
     <svg width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden>
@@ -40,7 +30,6 @@ function SearchIcon() {
     </svg>
   );
 }
-
 function PlusIcon() {
   return (
     <svg width="12" height="12" viewBox="0 0 12 12" fill="none" aria-hidden>
@@ -48,102 +37,90 @@ function PlusIcon() {
     </svg>
   );
 }
-
-function SparkleIcon({ white = false }) {
-  const c = white ? '#FFFFFF' : theme.color.primary;
-  const size = white ? 20 : 14;
+function SparkleIcon() {
   return (
-    <svg width={size} height={size} viewBox="0 0 14 14" fill="none" aria-hidden style={{ flexShrink: 0 }}>
-      <path d="M7 1.2 8.1 4.4 11.3 5.5 8.1 6.6 7 9.8 5.9 6.6 2.7 5.5 5.9 4.4 7 1.2Z" fill={c} />
-      <path d="m11 9 .5 1.3 1.3.5-1.3.5-.5 1.3-.5-1.3-1.3-.5 1.3-.5L11 9Z" fill={c} opacity="0.6" />
+    <svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden style={{ flexShrink: 0 }}>
+      <path d="M7 1.2 8.1 4.4 11.3 5.5 8.1 6.6 7 9.8 5.9 6.6 2.7 5.5 5.9 4.4 7 1.2Z" fill={theme.color.primary} />
+      <path d="m11 9 .5 1.3 1.3.5-1.3.5-.5 1.3-.5-1.3-1.3-.5 1.3-.5L11 9Z" fill={theme.color.primary} opacity="0.6" />
     </svg>
   );
 }
 
-function WarnIcon() {
+// ──────── Top-level tabs (Templates ↔ Content Blocks) ────────
+
+function LibraryTabs({ active, onSelect, counts }) {
+  const tabs = [
+    { key: 'templates', label: 'Templates', count: counts.templates },
+    { key: 'blocks', label: 'Content Blocks', count: counts.blocks },
+  ];
   return (
-    <svg width="13" height="13" viewBox="0 0 14 14" fill="none" aria-hidden style={{ flexShrink: 0 }}>
-      <path d="M7 1.5 13 12H1L7 1.5Z" stroke="#E0892F" strokeWidth="1.2" strokeLinejoin="round" />
-      <path d="M7 5.5v3" stroke="#E0892F" strokeWidth="1.2" strokeLinecap="round" />
-      <circle cx="7" cy="10.3" r="0.7" fill="#E0892F" />
-    </svg>
+    <div style={{ display: 'flex', gap: 28, borderBottom: `1px solid ${theme.color.border}`, marginBottom: 22 }}>
+      {tabs.map((t) => {
+        const on = active === t.key;
+        return (
+          <button
+            key={t.key}
+            onClick={() => onSelect(t.key)}
+            style={{
+              position: 'relative',
+              background: 'transparent',
+              border: 'none',
+              padding: '0 2px 12px',
+              cursor: 'pointer',
+              fontSize: 15,
+              fontWeight: on ? 600 : 500,
+              color: on ? theme.color.text : theme.color.textMuted,
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: 8,
+            }}
+          >
+            {t.label}
+            <span style={{ fontSize: 12, fontWeight: 600, color: on ? theme.color.primary : theme.color.textSubtle, background: on ? theme.color.aiBlueBg : '#F1F1F1', padding: '1px 8px', borderRadius: theme.radius.pill }}>
+              {t.count}
+            </span>
+            {on && <span style={{ position: 'absolute', left: 0, right: 0, bottom: -1, height: 2, background: theme.color.text, borderRadius: 2 }} />}
+          </button>
+        );
+      })}
+    </div>
   );
 }
 
-// ──────── Channel thumbnails ────────
+// ──────── Filter chips (component type) ────────
 
-function EmailMiniThumb() {
-  return <img src="/images/pre-arrival-email.png" alt="Pre-arrival email preview" style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />;
-}
-function FormMiniThumb() {
-  return <img src="/images/travel-planner.png" alt="Travel planner form preview" style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />;
-}
-
-// ──────── Discovery banner (Figma "Audience versions are now available") ────────
-
-// ──────── Status badge ("Active") ────────
-
-function ActiveBadge() {
+function Chip({ label, count, active, onClick }) {
   return (
-    <span
+    <button
+      onClick={onClick}
       style={{
-        display: 'inline-flex',
-        alignItems: 'center',
-        fontSize: 11,
-        fontWeight: 600,
-        color: '#FFFFFF',
-        background: theme.color.success,
-        padding: '3px 9px',
-        borderRadius: theme.radius.sm,
-        letterSpacing: 0.2,
-        alignSelf: 'flex-start',
-      }}
-    >
-      Active
-    </span>
-  );
-}
-
-// Audience badge on amenity cards — marks which version an amenity was created
-// for (e.g. "RC Club"). Base/property-wide amenities have no target and no badge.
-const AUDIENCE_BADGE = {
-  'rc-club': { label: 'RC Club', bg: '#F1EAFB', color: '#7A4DD0' },
-  beach: { label: 'Beach', bg: '#FBF0E4', color: '#C0772A' },
-};
-
-function AudienceBadge({ target }) {
-  const b = AUDIENCE_BADGE[target];
-  if (!b) return null;
-  return (
-    <span
-      style={{
-        display: 'inline-flex',
-        alignItems: 'center',
-        fontSize: 11,
-        fontWeight: 600,
-        color: b.color,
-        background: b.bg,
-        padding: '3px 9px',
+        height: 32,
+        padding: '0 13px',
         borderRadius: theme.radius.pill,
-        letterSpacing: 0.2,
+        background: active ? theme.color.pillActiveBg : theme.color.pillBg,
+        border: `1px solid ${active ? theme.color.pillActiveBorder : theme.color.pillBorder}`,
+        color: active ? theme.color.pillActiveText : theme.color.text,
+        fontSize: 13,
+        fontWeight: active ? 600 : 500,
+        cursor: 'pointer',
+        transition: `all ${theme.motion.fast}`,
+        whiteSpace: 'nowrap',
+        display: 'inline-flex',
+        alignItems: 'center',
+        gap: 6,
       }}
     >
-      {b.label}
-    </span>
+      {label}
+      {count != null && <span style={{ fontSize: 11.5, color: active ? theme.color.pillActiveText : theme.color.textSubtle }}>{count}</span>}
+    </button>
   );
 }
 
-// Audience filter on the Library — narrows amenities to those created for a given
-// audience version. "All audiences" shows everything (incl. base/property-wide).
-const AUDIENCE_FILTERS = [
-  { label: 'All audiences', target: null },
-  { label: 'RC Club', target: 'rc-club' },
-  { label: 'Beach', target: 'beach' },
-];
+// ──────── Secondary facet dropdown (Audience / Category) ────────
 
-function AudienceFilter({ value, onChange }) {
+function FacetSelect({ label, value, options, onChange }) {
   const [open, setOpen] = useState(false);
-  const current = AUDIENCE_FILTERS.find((a) => a.target === value) || AUDIENCE_FILTERS[0];
+  const current = options.find((o) => o.value === value) || options[0];
   return (
     <div style={{ position: 'relative' }}>
       <button
@@ -164,43 +141,30 @@ function AudienceFilter({ value, onChange }) {
           gap: 7,
         }}
       >
-        <span style={{ color: theme.color.textMuted, fontSize: 12 }}>Audience:</span>
+        <span style={{ color: theme.color.textMuted, fontSize: 12 }}>{label}:</span>
         {current.label}
         <ChevronDown />
       </button>
       {open && (
-        <div
-          style={{
-            position: 'absolute',
-            top: 38,
-            left: 0,
-            minWidth: 170,
-            background: '#FFFFFF',
-            border: `1px solid ${theme.color.border}`,
-            borderRadius: theme.radius.md,
-            boxShadow: theme.shadow.overlay,
-            padding: '4px 0',
-            zIndex: 6,
-          }}
-        >
-          {AUDIENCE_FILTERS.map((a) => (
+        <div style={{ position: 'absolute', top: 38, left: 0, minWidth: 180, background: '#FFFFFF', border: `1px solid ${theme.color.border}`, borderRadius: theme.radius.md, boxShadow: theme.shadow.overlay, padding: '4px 0', zIndex: 6 }}>
+          {options.map((o) => (
             <button
-              key={a.label}
-              onMouseDown={() => { onChange(a.target); setOpen(false); }}
+              key={o.label}
+              onMouseDown={() => { onChange(o.value); setOpen(false); }}
               style={{
                 display: 'block',
                 width: '100%',
                 textAlign: 'left',
-                background: a.target === value ? '#F3EFFC' : 'transparent',
+                background: o.value === value ? '#F3EFFC' : 'transparent',
                 border: 'none',
                 padding: '8px 14px',
                 fontSize: 13,
                 color: theme.color.text,
                 cursor: 'pointer',
-                fontWeight: a.target === value ? 600 : 500,
+                fontWeight: o.value === value ? 600 : 500,
               }}
             >
-              {a.label}
+              {o.label}
             </button>
           ))}
         </div>
@@ -209,10 +173,25 @@ function AudienceFilter({ value, onChange }) {
   );
 }
 
-// ──────── Channel card (Pre-Arrival: Email / Travel Planner) ────────
+// ──────── Template card (the "vehicles") ────────
 
-function ChannelCard({ thumbnail, title, draftDate, publishedDate, ctaLabel, onOpen, onManage }) {
+const TEMPLATE_THUMB = {
+  'pre-arrival-email': '/images/pre-arrival-email.png',
+  'travel-planner': '/images/travel-planner.png',
+};
+
+function KindBadge({ kind }) {
+  const k = TEMPLATE_KIND[kind] || TEMPLATE_KIND.email;
+  return (
+    <span style={{ fontSize: 11, fontWeight: 700, color: k.color, background: k.tint, padding: '3px 9px', borderRadius: theme.radius.pill, letterSpacing: 0.3 }}>
+      {k.label}
+    </span>
+  );
+}
+
+function TemplateCard({ template, onOpen }) {
   const [hover, setHover] = useState(false);
+  const count = template.versions.length;
   return (
     <div
       onMouseEnter={() => setHover(true)}
@@ -231,18 +210,19 @@ function ChannelCard({ thumbnail, title, draftDate, publishedDate, ctaLabel, onO
         flexDirection: 'column',
       }}
     >
-      <div style={{ height: 132, width: '100%', overflow: 'hidden', borderBottom: `1px solid ${theme.color.borderSoft}` }}>{thumbnail}</div>
+      <div style={{ height: 140, width: '100%', overflow: 'hidden', borderBottom: `1px solid ${theme.color.borderSoft}` }}>
+        <img src={TEMPLATE_THUMB[template.id]} alt={template.name} style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
+      </div>
       <div style={{ padding: '14px 16px 16px', display: 'flex', flexDirection: 'column', gap: 10 }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
-          <div style={{ fontSize: 17, fontWeight: 600, color: theme.color.text }}>{title}</div>
-          <ActiveBadge />
+          <div style={{ fontSize: 17, fontWeight: 600, color: theme.color.text }}>{template.name}</div>
+          <KindBadge kind={template.kind} />
         </div>
-        <div style={{ fontSize: 12, color: theme.color.textMuted, lineHeight: 1.6 }}>
-          <div>Draft edits saved on {draftDate}</div>
-          <div>Published on {publishedDate}</div>
+        <div style={{ fontSize: 12.5, color: theme.color.textMuted }}>
+          {count} {count === 1 ? 'version' : 'versions'}
         </div>
         <button
-          onClick={(e) => { e.stopPropagation(); onManage && onManage(); }}
+          onClick={(e) => { e.stopPropagation(); onOpen(); }}
           onMouseEnter={(e) => { e.currentTarget.style.background = '#F4FAFF'; }}
           onMouseLeave={(e) => { e.currentTarget.style.background = '#FFFFFF'; }}
           style={{
@@ -259,397 +239,300 @@ function ChannelCard({ thumbnail, title, draftDate, publishedDate, ctaLabel, onO
             transition: `background ${theme.motion.fast}`,
           }}
         >
-          {ctaLabel}
+          {template.kind === 'email' ? 'Manage Versions' : 'Manage'}
         </button>
       </div>
     </div>
   );
 }
 
-// ──────── Feature card (Property Features / Dining amenities) ────────
+// ──────── Content-block component section ────────
 
-function FeatureCard({ feature, isNew }) {
+function ComponentSection({ componentId, blocks, onOpen, onDuplicate }) {
+  const comp = COMPONENTS[componentId];
+  if (blocks.length === 0) return null;
   return (
-    <div
-      style={{
-        background: theme.color.surface,
-        border: `1px solid ${isNew ? theme.color.aiBlueBannerBorder : theme.color.border}`,
-        borderRadius: theme.radius.lg,
-        overflow: 'hidden',
-        boxShadow: theme.shadow.card,
-        display: 'flex',
-        flexDirection: 'column',
-      }}
-    >
-      <div style={{ height: 120, width: '100%', overflow: 'hidden', borderBottom: `1px solid ${theme.color.borderSoft}` }}>
-        <img src={feature.image} alt={feature.name} style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
+    <section style={{ marginBottom: 32 }}>
+      <div style={{ display: 'flex', alignItems: 'baseline', gap: 12, marginBottom: 4 }}>
+        <h2 style={{ fontSize: 18, fontWeight: 600, margin: 0, color: theme.color.text }}>{comp.name}</h2>
+        <span style={{ fontSize: 12.5, color: theme.color.textSubtle }}>Component · {blocks.length} {blocks.length === 1 ? 'block' : 'blocks'}</span>
       </div>
-      <div style={{ padding: '14px 16px 16px', display: 'flex', flexDirection: 'column', gap: 9, flex: 1 }}>
-        <div style={{ fontSize: 16, fontWeight: 600, color: theme.color.text, lineHeight: 1.3 }}>{feature.name}</div>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
-          <ActiveBadge />
-          <AudienceBadge target={feature.target} />
-        </div>
-
-        {feature.draftDate && (
-          <div style={{ fontSize: 12, color: theme.color.textMuted }}>Draft edits saved on {feature.draftDate}</div>
-        )}
-
-        {feature.brandMatch != null && (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 5, marginTop: 2 }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 11, color: theme.color.textMuted }}>
-              <span>Audience match</span>
-              <span style={{ color: feature.brandMatch >= 85 ? theme.color.success : '#E0892F', fontWeight: 600 }}>{feature.brandMatch}%</span>
-            </div>
-            <div style={{ height: 5, borderRadius: 3, background: '#ECECEC', overflow: 'hidden' }}>
-              <div style={{ width: `${feature.brandMatch}%`, height: '100%', background: feature.brandMatch >= 85 ? theme.color.success : '#E0892F', borderRadius: 3 }} />
-            </div>
-          </div>
-        )}
-
-        {feature.suggestion && (
-          <div style={{ display: 'flex', alignItems: 'center', gap: 5, fontSize: 12, color: '#E0892F', fontWeight: 500 }}>
-            <WarnIcon /> {feature.suggestion}
-          </div>
-        )}
-
-        <button
-          onClick={() => trackClick('manage_feature', { feature: feature.key })}
-          onMouseEnter={(e) => { e.currentTarget.style.background = '#F4FAFF'; }}
-          onMouseLeave={(e) => { e.currentTarget.style.background = '#FFFFFF'; }}
-          style={{
-            marginTop: 'auto',
-            width: '100%',
-            background: '#FFFFFF',
-            color: theme.color.link,
-            border: `1px solid ${theme.color.link}`,
-            borderRadius: theme.radius.pill,
-            padding: '8px 16px',
-            fontSize: 13,
-            fontWeight: 600,
-            cursor: 'pointer',
-            transition: `background ${theme.motion.fast}`,
-          }}
-        >
-          Manage
-        </button>
+      <div style={{ fontSize: 13, color: theme.color.textMuted, marginBottom: 16 }}>{comp.blurb}</div>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(232px, 1fr))', gap: 18 }}>
+        {blocks.map((b) => (
+          <BlockCard key={b.id} block={b} onOpen={() => onOpen(b.id)} onDuplicate={() => onDuplicate(b.id)} />
+        ))}
       </div>
-    </div>
+    </section>
   );
 }
 
-// ──────── Filter pills ────────
+const grid = { display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(260px, 1fr))', gap: 20, maxWidth: 1040 };
 
-function FilterPill({ label, active, onClick }) {
+// ──────── Create-New menu item ────────
+
+function CreateMenuItem({ title, desc, onMouseDown }) {
   return (
     <button
-      onClick={onClick}
-      style={{
-        height: 32,
-        padding: '0 13px',
-        borderRadius: theme.radius.pill,
-        background: active ? theme.color.pillActiveBg : theme.color.pillBg,
-        border: `1px solid ${active ? theme.color.pillActiveBorder : theme.color.pillBorder}`,
-        color: active ? theme.color.pillActiveText : theme.color.text,
-        fontSize: 13,
-        fontWeight: active ? 600 : 500,
-        cursor: 'pointer',
-        transition: `all ${theme.motion.fast}`,
-        whiteSpace: 'nowrap',
-      }}
+      onMouseDown={onMouseDown}
+      onMouseEnter={(e) => { e.currentTarget.style.background = '#F4FAFF'; }}
+      onMouseLeave={(e) => { e.currentTarget.style.background = 'transparent'; }}
+      style={{ display: 'flex', alignItems: 'flex-start', gap: 10, width: '100%', textAlign: 'left', background: 'transparent', border: 'none', borderRadius: theme.radius.md, padding: '10px', cursor: 'pointer', transition: `background ${theme.motion.fast}` }}
     >
-      {label}
+      <span style={{ width: 30, height: 30, flexShrink: 0, borderRadius: 8, background: theme.color.aiBlueBg, color: theme.color.primary, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+        <SparkleIcon />
+      </span>
+      <span style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+        <span style={{ fontSize: 13.5, fontWeight: 600, color: theme.color.text }}>{title}</span>
+        <span style={{ fontSize: 12, color: theme.color.textMuted, lineHeight: 1.4 }}>{desc}</span>
+      </span>
     </button>
   );
 }
 
-// ──────── Collapsible category section ────────
+// ──────── Page ────────
 
-function AccordionSection({ title, defaultOpen = false, empty = false, children }) {
-  const [open, setOpen] = useState(defaultOpen);
-  return (
-    <div style={{ marginBottom: 16 }}>
-      <button
-        onClick={() => setOpen((v) => !v)}
-        style={{
-          width: '100%',
-          display: 'flex',
-          alignItems: 'center',
-          gap: 10,
-          background: '#F5F5F5',
-          border: 'none',
-          borderRadius: theme.radius.lg,
-          padding: '11px 16px',
-          cursor: 'pointer',
-          color: '#414651',
-          textAlign: 'left',
-        }}
-      >
-        <AccordionChevron open={open} />
-        <span style={{ fontSize: 18, fontWeight: 600 }}>{title}</span>
-      </button>
-      {open && (
-        <div style={{ padding: '20px 4px 4px' }}>
-          {empty ? (
-            <div style={{ fontSize: 13, color: theme.color.textSubtle, padding: '8px 12px' }}>No results</div>
-          ) : (
-            children
-          )}
-        </div>
-      )}
-    </div>
-  );
-}
-
-const featureGrid = { display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(240px, 1fr))', gap: 20, maxWidth: 1040 };
-
-export default function Library() {
+export default function Library({ initialTab = 'templates' }) {
   const navigate = useNavigate();
-  const [filter, setFilter] = useState('all');
+  const [tab, setTab] = useState(initialTab);
   const [query, setQuery] = useState('');
-  const [modal, setModal] = useState(null); // null | 'audience' | 'guide' | 'review' — amenity creation
-  const [createOpen, setCreateOpen] = useState(false); // "Create New" dropdown sheet
-  const [audience, setAudience] = useState(null); // audience-type amenity filter (null = all)
+  const [chip, setChip] = useState('all'); // component-type filter (blocks tab)
+  const [category, setCategory] = useState(null); // amenity category facet
+  const [audience, setAudience] = useState(null); // amenity audience facet
+  const [createOpen, setCreateOpen] = useState(false);
+  const [modal, setModal] = useState(null); // null | 'audience' | 'guide' | 'review'
   const [showSurvey, setShowSurvey] = useState(false);
 
-  useAmenityState(); // subscribe so the Library re-renders when amenities are added
-  const byAudience = (list) => (audience ? list.filter((f) => f.target === audience) : list);
-  const propertyFeatures = byAudience(getFeaturesByCategory('Property Features'));
-  const dining = byAudience(getFeaturesByCategory('Dining'));
-  const experiences = byAudience(getFeaturesByCategory('Experiences'));
+  useBlockState(); // re-render when blocks change (incl. newly discovered amenities)
 
   useEffect(() => {
     trackPageVisit('library');
   }, []);
 
-  // "Create New" sheet → "Create New Amenity" launches the AI amenity flow.
-  // Audience Library (who) → Guide AI (how) → Review (what).
+  // Block counts for the tab badges + chips.
+  const blocksByComp = COMPONENT_ORDER.reduce((acc, c) => {
+    acc[c] = getBlocksByComponent(c);
+    return acc;
+  }, {});
+  const totalBlocks = COMPONENT_ORDER.reduce((n, c) => n + blocksByComp[c].length, 0);
+
+  const matches = (b) => {
+    if (query && !b.name.toLowerCase().includes(query.toLowerCase())) return false;
+    if (category && !(b.componentId === 'amenity' && b.category === category)) return false;
+    if (audience && !(b.componentId === 'amenity' && b.target === audience)) return false;
+    return true;
+  };
+
   const startAmenityCreation = () => {
     setCreateOpen(false);
     trackClick('create_new_amenity');
     setModal('audience');
   };
 
-  const openEmail = () => {
-    trackClick('open_email_card');
-    navigate('/versions');
+  const startTextCreation = () => {
+    setCreateOpen(false);
+    trackClick('create_new_text');
+    setModal('create-text');
   };
+
+  const startImageCreation = () => {
+    setCreateOpen(false);
+    trackClick('create_new_image');
+    setModal('create-image');
+  };
+
+  const openBlock = (id) => {
+    trackClick('open_content_block', { block: id });
+    navigate(`/blocks/${id}`);
+  };
+
+  // Duplicate from the library grid → open the new copy ready to rename/edit.
+  const duplicateAndOpen = (id) => {
+    const newId = duplicateBlock(id);
+    trackClick('duplicate_block', { from: id, to: newId });
+    if (newId) navigate(`/blocks/${newId}`);
+  };
+
+  // After an AI create flow commits: one block → open it; several → land on the
+  // Content Blocks tab filtered to that component so the new blocks are visible.
+  const finishBlockCreation = (ids, chip) => {
+    setModal(null);
+    if (ids.length === 1) {
+      navigate(`/blocks/${ids[0]}`);
+    } else if (ids.length > 1) {
+      setTab('blocks');
+      setChip(chip);
+    }
+  };
+
+  // Commit discovery → bridge accepted amenities into the block model, then
+  // surface them on the Content Blocks tab.
+  const finishDiscovery = () => {
+    completeDiscovery();
+    const added = getAmenityState().discovered.filter((a) => a.added);
+    addAmenityBlocks(added);
+    setModal(null);
+    setTab('blocks');
+    setChip('amenity');
+    setShowSurvey(getMode() !== 'moderated');
+  };
+
+  const visibleComponents = COMPONENT_ORDER.filter((c) => chip === 'all' || chip === c);
+  const anyBlockResults = visibleComponents.some((c) => blocksByComp[c].filter(matches).length > 0);
 
   return (
     <Shell
       propertyName="The Ritz-Carlton, Amelia Island"
       propertyCode="AXAM"
-      breadcrumbs={['Guest Touchpoints', 'Pre-Arrival Communications']}
+      breadcrumbs={['Guest Touchpoints', 'Library']}
     >
       <main style={{ flex: 1, padding: '24px 32px 56px', overflowY: 'auto' }}>
         <div style={{ maxWidth: 1340, margin: '0 auto' }}>
-          {/* Page header — title with a "Change Property" text link beneath it */}
-          <div style={{ marginBottom: 20 }}>
+          {/* Header */}
+          <div style={{ marginBottom: 18 }}>
             <h1 style={{ fontSize: 28, fontWeight: 600, margin: 0, letterSpacing: -0.3, color: theme.color.text }}>
               Library for The Ritz-Carlton, Amelia Island{' '}
               <span style={{ color: theme.color.textMuted, fontWeight: 400 }}>(JAXAM)</span>
             </h1>
             <button
               onClick={() => trackClick('change_property')}
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: 5,
-                background: 'transparent',
-                color: theme.color.link,
-                border: 'none',
-                padding: 0,
-                marginTop: 6,
-                fontSize: 13,
-                fontWeight: 500,
-                cursor: 'pointer',
-              }}
+              style={{ display: 'inline-flex', alignItems: 'center', gap: 5, background: 'transparent', color: theme.color.link, border: 'none', padding: 0, marginTop: 6, fontSize: 13, fontWeight: 500, cursor: 'pointer' }}
             >
               Change Property <ChevronDown />
             </button>
           </div>
 
-          {/* Toolbar: search + create */}
-          <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 14 }}>
-            <div style={{ position: 'relative', flex: '0 1 400px', display: 'flex', alignItems: 'center' }}>
-              <span style={{ position: 'absolute', left: 12, color: theme.color.textMuted, display: 'flex' }}><SearchIcon /></span>
-              <input
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                placeholder="Search by name..."
-                style={{
-                  width: '100%',
-                  height: 40,
-                  padding: '0 12px 0 36px',
-                  border: `1px solid ${theme.color.borderStrong}`,
-                  borderRadius: theme.radius.sm,
-                  fontSize: 14,
-                  background: '#FFFFFF',
-                  color: theme.color.text,
-                  outline: 'none',
-                }}
-              />
-            </div>
-            <div style={{ marginLeft: 'auto', position: 'relative' }}>
-              <button
-                onClick={() => { trackClick('open_create_new_menu'); setCreateOpen((v) => !v); }}
-                onBlur={() => setTimeout(() => setCreateOpen(false), 150)}
-                onMouseEnter={(e) => { e.currentTarget.style.background = '#F7F7F7'; }}
-                onMouseLeave={(e) => { e.currentTarget.style.background = '#FFFFFF'; }}
-                style={{
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: 8,
-                  background: '#FFFFFF',
-                  color: theme.color.text,
-                  border: `1px solid ${theme.color.borderStrong}`,
-                  borderRadius: theme.radius.md,
-                  padding: '9px 16px',
-                  fontSize: 14,
-                  fontWeight: 500,
-                  cursor: 'pointer',
-                  whiteSpace: 'nowrap',
-                  transition: `background ${theme.motion.fast}`,
-                }}
-              >
-                <PlusIcon /> Create New <ChevronDown />
-              </button>
-              {createOpen && (
-                <div
-                  style={{
-                    position: 'absolute',
-                    top: 46,
-                    right: 0,
-                    width: 280,
-                    background: '#FFFFFF',
-                    border: `1px solid ${theme.color.border}`,
-                    borderRadius: theme.radius.lg,
-                    boxShadow: theme.shadow.overlay,
-                    padding: 6,
-                    zIndex: 20,
-                  }}
-                >
-                  <div style={{ fontSize: 11, fontWeight: 700, color: theme.color.textSubtle, letterSpacing: 0.5, textTransform: 'uppercase', padding: '8px 10px 6px' }}>
-                    Create New
-                  </div>
-                  <button
-                    onMouseDown={startAmenityCreation}
-                    onMouseEnter={(e) => { e.currentTarget.style.background = '#F4FAFF'; }}
-                    onMouseLeave={(e) => { e.currentTarget.style.background = 'transparent'; }}
-                    style={{
-                      display: 'flex',
-                      alignItems: 'flex-start',
-                      gap: 10,
-                      width: '100%',
-                      textAlign: 'left',
-                      background: 'transparent',
-                      border: 'none',
-                      borderRadius: theme.radius.md,
-                      padding: '10px',
-                      cursor: 'pointer',
-                      transition: `background ${theme.motion.fast}`,
+          {/* Tabs */}
+          <LibraryTabs
+            active={tab}
+            onSelect={(k) => { setTab(k); trackClick('switch_library_tab', { tab: k }); }}
+            counts={{ templates: TEMPLATES.length, blocks: totalBlocks }}
+          />
+
+          {/* ──────── TEMPLATES TAB ──────── */}
+          {tab === 'templates' && (
+            <>
+              <p style={{ fontSize: 13.5, color: theme.color.textMuted, margin: '0 0 20px', maxWidth: 680, lineHeight: 1.55 }}>
+                Templates are the vehicles your content blocks live in. Open one to manage its versions.
+              </p>
+              <div style={grid}>
+                {TEMPLATES.map((t) => (
+                  <TemplateCard
+                    key={t.id}
+                    template={t}
+                    onOpen={() => {
+                      trackClick('open_template', { template: t.id });
+                      if (t.id === 'pre-arrival-email') navigate('/versions');
+                      else trackClick('manage_travel_planner');
                     }}
-                  >
-                    <span
-                      style={{
-                        width: 30,
-                        height: 30,
-                        flexShrink: 0,
-                        borderRadius: 8,
-                        background: theme.color.aiBlueBg,
-                        color: theme.color.primary,
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                      }}
-                    >
-                      <SparkleIcon />
-                    </span>
-                    <span style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-                      <span style={{ fontSize: 13.5, fontWeight: 600, color: theme.color.text }}>Create New Amenity</span>
-                      <span style={{ fontSize: 12, color: theme.color.textMuted, lineHeight: 1.4 }}>
-                        Discover amenities from your website with AI.
-                      </span>
-                    </span>
-                  </button>
+                  />
+                ))}
+              </div>
+            </>
+          )}
+
+          {/* ──────── CONTENT BLOCKS TAB ──────── */}
+          {tab === 'blocks' && (
+            <>
+              {/* Toolbar: search + create */}
+              <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 14 }}>
+                <div style={{ position: 'relative', flex: '0 1 380px', display: 'flex', alignItems: 'center' }}>
+                  <span style={{ position: 'absolute', left: 12, color: theme.color.textMuted, display: 'flex' }}><SearchIcon /></span>
+                  <input
+                    value={query}
+                    onChange={(e) => setQuery(e.target.value)}
+                    placeholder="Search blocks by name..."
+                    style={{ width: '100%', height: 40, padding: '0 12px 0 36px', border: `1px solid ${theme.color.borderStrong}`, borderRadius: theme.radius.sm, fontSize: 14, background: '#FFFFFF', color: theme.color.text, outline: 'none' }}
+                  />
                 </div>
+                <div style={{ marginLeft: 'auto', position: 'relative' }}>
+                  <button
+                    onClick={() => { trackClick('open_create_new_menu'); setCreateOpen((v) => !v); }}
+                    onBlur={() => setTimeout(() => setCreateOpen(false), 150)}
+                    onMouseEnter={(e) => { e.currentTarget.style.background = '#F7F7F7'; }}
+                    onMouseLeave={(e) => { e.currentTarget.style.background = '#FFFFFF'; }}
+                    style={{ display: 'inline-flex', alignItems: 'center', gap: 8, background: '#FFFFFF', color: theme.color.text, border: `1px solid ${theme.color.borderStrong}`, borderRadius: theme.radius.md, padding: '9px 16px', fontSize: 14, fontWeight: 500, cursor: 'pointer', whiteSpace: 'nowrap', transition: `background ${theme.motion.fast}` }}
+                  >
+                    <PlusIcon /> Create New <ChevronDown />
+                  </button>
+                  {createOpen && (
+                    <div style={{ position: 'absolute', top: 46, right: 0, width: 300, background: '#FFFFFF', border: `1px solid ${theme.color.border}`, borderRadius: theme.radius.lg, boxShadow: theme.shadow.overlay, padding: 6, zIndex: 20 }}>
+                      <div style={{ fontSize: 11, fontWeight: 700, color: theme.color.textSubtle, letterSpacing: 0.5, textTransform: 'uppercase', padding: '8px 10px 6px' }}>Create New · AI-assisted</div>
+                      <CreateMenuItem
+                        title="Create New Amenity"
+                        desc="Discover amenities from your website with AI."
+                        onMouseDown={startAmenityCreation}
+                      />
+                      <CreateMenuItem
+                        title="Create New Text Block"
+                        desc="Draft on-brand copy from your website with AI."
+                        onMouseDown={startTextCreation}
+                      />
+                      <CreateMenuItem
+                        title="Create New Image Block"
+                        desc="Find the right image from your website with AI."
+                        onMouseDown={startImageCreation}
+                      />
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              {/* Filter chips + facets */}
+              <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 26, flexWrap: 'wrap' }}>
+                <Chip label="All" count={totalBlocks} active={chip === 'all'} onClick={() => setChip('all')} />
+                {COMPONENT_ORDER.map((c) => (
+                  <Chip key={c} label={COMPONENTS[c].name} count={blocksByComp[c].length} active={chip === c} onClick={() => setChip(c)} />
+                ))}
+                <div style={{ width: 1, height: 22, background: theme.color.borderStrong, margin: '0 2px' }} />
+                <FacetSelect
+                  label="Category"
+                  value={category}
+                  onChange={setCategory}
+                  options={[{ label: 'All categories', value: null }, ...AMENITY_CATEGORIES.map((c) => ({ label: c, value: c }))]}
+                />
+                <FacetSelect
+                  label="Audience"
+                  value={audience}
+                  onChange={setAudience}
+                  options={[{ label: 'All audiences', value: null }, { label: 'RC Club', value: 'rc-club' }, { label: 'Beach', value: 'beach' }]}
+                />
+              </div>
+
+              {!anyBlockResults ? (
+                <div style={{ fontSize: 13.5, color: theme.color.textSubtle, padding: '16px 4px' }}>No blocks match your filters.</div>
+              ) : (
+                visibleComponents.map((c) => (
+                  <ComponentSection key={c} componentId={c} blocks={blocksByComp[c].filter(matches)} onOpen={openBlock} onDuplicate={duplicateAndOpen} />
+                ))
               )}
-            </div>
-          </div>
-
-          {/* Filter pills */}
-          <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 22, flexWrap: 'wrap' }}>
-            <FilterPill label="Show All (27)" active={filter === 'all'} onClick={() => setFilter('all')} />
-            <div style={{ width: 1, height: 22, background: theme.color.borderStrong }} />
-            <FilterPill label="Active (12)" active={filter === 'active'} onClick={() => setFilter('active')} />
-            <FilterPill label="Inactive (23)" active={filter === 'inactive'} onClick={() => setFilter('inactive')} />
-            <FilterPill label="Expired (2)" active={filter === 'expired'} onClick={() => setFilter('expired')} />
-            <div style={{ width: 1, height: 22, background: theme.color.borderStrong }} />
-            <AudienceFilter value={audience} onChange={setAudience} />
-          </div>
-
-          {/* Pre-Arrival Communications */}
-          <AccordionSection title="Pre-Arrival Communications">
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))', gap: 20, maxWidth: 900 }}>
-              <ChannelCard title="Email" thumbnail={<EmailMiniThumb />} draftDate="April 16, 2026" publishedDate="April 16, 2026" ctaLabel="Manage Versions" onOpen={openEmail} onManage={openEmail} />
-              <ChannelCard title="Travel Planner Form" thumbnail={<FormMiniThumb />} draftDate="March 30, 2026" publishedDate="March 30, 2026" ctaLabel="Manage" onOpen={() => trackClick('open_travel_planner_card')} onManage={() => trackClick('manage_travel_planner')} />
-            </div>
-          </AccordionSection>
-
-          {/* Property Features — base features, plus any AI-added amenity in this category */}
-          <AccordionSection title="Property Features" defaultOpen>
-            <div style={featureGrid}>
-              {propertyFeatures.map((f) => (
-                <FeatureCard key={f.key} feature={f} isNew={f.brandMatch != null} />
-              ))}
-            </div>
-          </AccordionSection>
-
-          {/* Dining — empty until amenities are discovered (screen A → screen 1) */}
-          <AccordionSection title="Dining" defaultOpen empty={dining.length === 0}>
-            <div style={featureGrid}>
-              {dining.map((f) => (
-                <FeatureCard key={f.key} feature={f} isNew={f.brandMatch != null} />
-              ))}
-            </div>
-          </AccordionSection>
-
-          <AccordionSection title="Experiences" defaultOpen empty={experiences.length === 0}>
-            <div style={featureGrid}>
-              {experiences.map((f) => (
-                <FeatureCard key={f.key} feature={f} isNew={f.brandMatch != null} />
-              ))}
-            </div>
-          </AccordionSection>
+            </>
+          )}
         </div>
       </main>
 
-      {/* Audience Library — pick WHO the amenities are for (precedes Guide AI) */}
+      {/* Amenity creation flow (Audience → Guide AI → Review) */}
       {modal === 'audience' && (
         <AudienceLibraryModal
           onCancel={() => setModal(null)}
           onPick={(item) => { setDiscoveryAudience(item); setModal('guide'); }}
         />
       )}
-
-      {/* Screen B — Guide our AI */}
       {modal === 'guide' && (
-        <GuideAIModal
-          onCancel={() => setModal(null)}
-          onBack={() => setModal('audience')}
-          onNext={() => setModal('review')}
-        />
+        <GuideAIModal onCancel={() => setModal(null)} onBack={() => setModal('audience')} onNext={() => setModal('review')} />
       )}
-
-      {/* Screen C — Review AI Generated Amenities */}
       {modal === 'review' && (
-        <ReviewAmenitiesModal
-          onCancel={() => setModal(null)}
-          onDone={() => { completeDiscovery(); setModal(null); setShowSurvey(getMode() !== 'moderated'); }}
-        />
+        <ReviewAmenitiesModal onCancel={() => setModal(null)} onDone={finishDiscovery} />
       )}
 
-      {/* Research micro-survey — fires every time the amenity flow completes */}
+      {/* AI-assisted text / image block creation */}
+      {modal === 'create-text' && (
+        <CreateBlockModal kind="text" onCancel={() => setModal(null)} onCreated={finishBlockCreation} />
+      )}
+      {modal === 'create-image' && (
+        <CreateBlockModal kind="image" onCancel={() => setModal(null)} onCreated={finishBlockCreation} />
+      )}
+
       {showSurvey && (
         <MicroSurvey
           onAnswer={(label) => trackSurveyResponse('Amenity generation — how did that feel?', label)}

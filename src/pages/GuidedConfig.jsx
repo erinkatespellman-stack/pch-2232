@@ -169,12 +169,43 @@ export default function GuidedConfig() {
         </button>
       }
     >
-      {/* Left configuration panel */}
+      <main
+        style={{
+          flex: 1,
+          padding: '32px 32px 80px',
+          overflowY: 'auto',
+          background: theme.color.appBg,
+        }}
+      >
+        <div
+          style={{
+            maxWidth: 740,
+            margin: '0 auto',
+          }}
+        >
+          <div
+            style={{
+              fontSize: 11,
+              color: theme.color.textMuted,
+              letterSpacing: 0.5,
+              fontWeight: 600,
+              textTransform: 'uppercase',
+              marginBottom: 8,
+              textAlign: 'center',
+            }}
+          >
+            Live preview · default version with your selected tone
+          </div>
+          <EmailPreview variant="default" width={680} />
+        </div>
+      </main>
+
+      {/* Right configuration panel */}
       <aside
         style={{
           width: 380,
           background: theme.color.surface,
-          borderRight: `1px solid ${theme.color.border}`,
+          borderLeft: `1px solid ${theme.color.border}`,
           flexShrink: 0,
           display: 'flex',
           flexDirection: 'column',
@@ -331,37 +362,6 @@ export default function GuidedConfig() {
           </button>
         </div>
       </aside>
-
-      <main
-        style={{
-          flex: 1,
-          padding: '32px 32px 80px',
-          overflowY: 'auto',
-          background: theme.color.appBg,
-        }}
-      >
-        <div
-          style={{
-            maxWidth: 740,
-            margin: '0 auto',
-          }}
-        >
-          <div
-            style={{
-              fontSize: 11,
-              color: theme.color.textMuted,
-              letterSpacing: 0.5,
-              fontWeight: 600,
-              textTransform: 'uppercase',
-              marginBottom: 8,
-              textAlign: 'center',
-            }}
-          >
-            Live preview · default version with your selected tone
-          </div>
-          <EmailPreview variant="default" width={680} />
-        </div>
-      </main>
     </Shell>
   );
 }
