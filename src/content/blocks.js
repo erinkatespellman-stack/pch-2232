@@ -330,12 +330,38 @@ export const TEMPLATES = [
       },
     ],
   },
+  {
+    id: 'hotel-website',
+    name: 'Hotel Website',
+    kind: 'website',
+    versions: [
+      {
+        id: 'default',
+        name: 'Default',
+        blockRefs: ['hero-default', 'body-default', 'amenity-spa', 'amenity-pool', 'amenity-rooftop'],
+      },
+    ],
+  },
+  {
+    id: 'guest-room-tv',
+    name: 'Guest Room Entertainment',
+    kind: 'irtv',
+    versions: [
+      {
+        id: 'default',
+        name: 'Default',
+        blockRefs: ['amenity-spa', 'amenity-salt', 'amenity-club-lounge'],
+      },
+    ],
+  },
 ];
 
 // Which template kinds exist (used for labels / icons).
 export const TEMPLATE_KIND = {
   email: { label: 'Email', tint: '#E8F3FF', color: '#1473E6' },
   form: { label: 'Form', tint: '#E6F4EA', color: '#2D9D44' },
+  website: { label: 'Website', tint: '#F3EEFB', color: '#7B3FE4' },
+  irtv: { label: 'Guest Room TV', tint: '#FDEEE6', color: '#D9622B' },
 };
 
 export function getComponent(componentId) {

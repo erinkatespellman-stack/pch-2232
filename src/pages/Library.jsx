@@ -50,7 +50,7 @@ function SparkleIcon() {
 
 function LibraryTabs({ active, onSelect, counts }) {
   const tabs = [
-    { key: 'templates', label: 'Templates', count: counts.templates },
+    { key: 'templates', label: 'Guest Communications', count: counts.templates },
     { key: 'blocks', label: 'Content Blocks', count: counts.blocks },
   ];
   return (
@@ -183,10 +183,47 @@ const TEMPLATE_THUMB = {
 function KindBadge({ kind }) {
   const k = TEMPLATE_KIND[kind] || TEMPLATE_KIND.email;
   return (
-    <span style={{ fontSize: 11, fontWeight: 700, color: k.color, background: k.tint, padding: '3px 9px', borderRadius: theme.radius.pill, letterSpacing: 0.3 }}>
+    <span style={{ fontSize: 11, fontWeight: 700, color: k.color, background: k.tint, padding: '3px 9px', borderRadius: theme.radius.pill, letterSpacing: 0.3, whiteSpace: 'nowrap', flexShrink: 0 }}>
       {k.label}
     </span>
   );
+}
+
+// Browser-chrome mockup for channels without a real screenshot asset yet.
+function WebsiteThumb() {
+  return (
+    <div style={{ width: '100%', height: '100%', background: '#EDEDED', display: 'flex', flexDirection: 'column' }}>
+      <div style={{ height: 22, flexShrink: 0, background: '#E2E2E2', display: 'flex', alignItems: 'center', gap: 4, padding: '0 8px' }}>
+        <span style={{ width: 6, height: 6, borderRadius: '50%', background: '#FF6159' }} />
+        <span style={{ width: 6, height: 6, borderRadius: '50%', background: '#FFC02E' }} />
+        <span style={{ width: 6, height: 6, borderRadius: '50%', background: '#28C93F' }} />
+        <span style={{ marginLeft: 8, flex: 1, height: 12, background: '#FFFFFF', borderRadius: 3 }} />
+      </div>
+      <div style={{ flex: 1, overflow: 'hidden' }}>
+        <img src="/images/library/ocean-pool.png" alt="" style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
+      </div>
+    </div>
+  );
+}
+
+// TV-bezel mockup for in-room entertainment screens.
+function GuestRoomTVThumb() {
+  return (
+    <div style={{ width: '100%', height: '100%', background: '#111114', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 12 }}>
+      <div style={{ width: '100%', height: '100%', border: '3px solid #2A2A2E', borderRadius: 6, overflow: 'hidden', position: 'relative', background: '#000' }}>
+        <img src="/images/library/beach-deck.png" alt="" style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
+        <div style={{ position: 'absolute', bottom: 8, left: 8, right: 8, height: 3, background: 'rgba(255,255,255,0.55)', borderRadius: 2 }} />
+      </div>
+    </div>
+  );
+}
+
+function ChannelThumb({ template }) {
+  const src = TEMPLATE_THUMB[template.id];
+  if (src) return <img src={src} alt={template.name} style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />;
+  if (template.kind === 'website') return <WebsiteThumb />;
+  if (template.kind === 'irtv') return <GuestRoomTVThumb />;
+  return null;
 }
 
 function TemplateCard({ template, onOpen }) {
@@ -211,7 +248,7 @@ function TemplateCard({ template, onOpen }) {
       }}
     >
       <div style={{ height: 140, width: '100%', overflow: 'hidden', borderBottom: `1px solid ${theme.color.borderSoft}` }}>
-        <img src={TEMPLATE_THUMB[template.id]} alt={template.name} style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
+        <ChannelThumb template={template} />
       </div>
       <div style={{ padding: '14px 16px 16px', display: 'flex', flexDirection: 'column', gap: 10 }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
@@ -415,7 +452,7 @@ export default function Library({ initialTab = 'templates' }) {
           {tab === 'templates' && (
             <>
               <p style={{ fontSize: 13.5, color: theme.color.textMuted, margin: '0 0 20px', maxWidth: 680, lineHeight: 1.55 }}>
-                Templates are the vehicles your content blocks live in. Open one to manage its versions.
+                Guest Communications are the vehicles your content blocks live in — email, website, in-room entertainment, and more. Open one to manage its versions.
               </p>
               <div style={grid}>
                 {TEMPLATES.map((t) => (
@@ -425,7 +462,7 @@ export default function Library({ initialTab = 'templates' }) {
                     onOpen={() => {
                       trackClick('open_template', { template: t.id });
                       if (t.id === 'pre-arrival-email') navigate('/versions');
-                      else trackClick('manage_travel_planner');
+                      else trackClick('manage_channel_template', { template: t.id });
                     }}
                   />
                 ))}

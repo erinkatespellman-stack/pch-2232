@@ -75,6 +75,29 @@ export function AmenityBlockView({ block, imageHeight = 110 }) {
   );
 }
 
+// Full-bleed variant for on-screen channels (in-room entertainment): image
+// fills the frame, title/description/CTA sit on a bottom gradient overlay.
+export function AmenityBlockViewOverlay({ block, height = 220 }) {
+  const v = block.values;
+  return (
+    <div style={{ position: 'relative', width: '100%', height, overflow: 'hidden', fontFamily: theme.font.email, background: '#000' }}>
+      {v.image && <img src={v.image} alt={v.title} style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />}
+      <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(180deg, rgba(0,0,0,0) 38%, rgba(0,0,0,0.78) 100%)' }} />
+      <div style={{ position: 'absolute', left: 0, right: 0, bottom: 0, padding: '18px 22px 20px', textAlign: 'center' }}>
+        <div style={{ fontFamily: theme.font.serifDisplay, fontSize: 19, fontWeight: 600, color: '#FFFFFF', marginBottom: 6, lineHeight: 1.25 }}>
+          {v.title}
+        </div>
+        <div style={{ fontSize: 12.5, lineHeight: 1.55, color: 'rgba(255,255,255,0.9)', marginBottom: 14, maxWidth: 360, marginLeft: 'auto', marginRight: 'auto' }}>
+          {v.description}
+        </div>
+        <span style={{ display: 'inline-block', border: '1px solid rgba(255,255,255,0.85)', color: '#FFFFFF', padding: '8px 20px', fontSize: 10, fontWeight: 600, letterSpacing: 1.4, textTransform: 'uppercase' }}>
+          {v.ctaLabel || 'Learn More'}
+        </span>
+      </div>
+    </div>
+  );
+}
+
 export function ImageBlockView({ block, height = 170 }) {
   const v = block.values;
   return (
@@ -117,7 +140,7 @@ export function BlockView({ block, ...rest }) {
 function KindBadge({ kind }) {
   const k = TEMPLATE_KIND[kind] || TEMPLATE_KIND.email;
   return (
-    <span style={{ fontSize: 10.5, fontWeight: 700, color: k.color, background: k.tint, padding: '2px 8px', borderRadius: theme.radius.pill, letterSpacing: 0.3 }}>
+    <span style={{ fontSize: 10.5, fontWeight: 700, color: k.color, background: k.tint, padding: '2px 8px', borderRadius: theme.radius.pill, letterSpacing: 0.3, whiteSpace: 'nowrap', flexShrink: 0 }}>
       {k.label}
     </span>
   );
@@ -182,11 +205,15 @@ export function MiniTemplate({ version, templateName, versionName, kind, highlig
         {images.map((b) => slot(b, <ImageBlockView block={b} height={120} />))}
         {bodies.map((b) => slot(b, <BodyBlockView block={b} />))}
         {amenities.length > 0 && (
-          <div style={{ padding: '14px 16px 18px', borderTop: `1px solid ${theme.color.borderSoft}` }}>
-            <div style={{ display: 'grid', gridTemplateColumns: amenities.length > 1 ? '1fr 1fr' : '1fr', gap: 14 }}>
-              {amenities.map((b) => slot(b, <AmenityBlockView block={b} imageHeight={100} />))}
+          kind === 'irtv' ? (
+            amenities.map((b) => slot(b, <AmenityBlockViewOverlay block={b} height={220} />))
+          ) : (
+            <div style={{ padding: '14px 16px 18px', borderTop: `1px solid ${theme.color.borderSoft}` }}>
+              <div style={{ display: 'grid', gridTemplateColumns: amenities.length > 1 ? '1fr 1fr' : '1fr', gap: 14 }}>
+                {amenities.map((b) => slot(b, <AmenityBlockView block={b} imageHeight={100} />))}
+              </div>
             </div>
-          </div>
+          )
         )}
       </div>
     </div>

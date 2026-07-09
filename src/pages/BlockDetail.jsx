@@ -551,7 +551,7 @@ export default function BlockDetail() {
                   </button>
                 </div>
               ) : (
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(300px, 1fr))', gap: 22, alignItems: 'start' }}>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 22, alignItems: 'start' }}>
                   {usage.map((u) => (
                     <MiniTemplate
                       key={`${u.templateId}-${u.versionId}`}
