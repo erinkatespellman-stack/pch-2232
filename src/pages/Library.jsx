@@ -11,7 +11,7 @@ import theme from '../theme';
 import { trackPageVisit, trackClick, trackSurveyResponse, getMode } from '../tracking/sessionTracker';
 import { completeDiscovery, getAmenityState, setDiscoveryAudience } from '../store/amenityStore';
 import { useBlockState, getBlocksByComponent, addAmenityBlocks, duplicateBlock } from '../store/blockStore';
-import { COMPONENTS, COMPONENT_ORDER, AMENITY_CATEGORIES, TEMPLATES, TEMPLATE_KIND } from '../content/blocks';
+import { COMPONENTS, COMPONENT_ORDER, AMENITY_CATEGORIES, TEMPLATES, TEMPLATE_KIND, BLOCK_TAGS } from '../content/blocks';
 
 // ──────── Icons ────────
 
@@ -299,6 +299,7 @@ export default function Library({ initialTab = 'templates' }) {
   const [chip, setChip] = useState('all'); // component-type filter (blocks tab)
   const [category, setCategory] = useState(null); // amenity category facet
   const [audience, setAudience] = useState(null); // amenity audience facet
+  const [tag, setTag] = useState(null); // tag filter
   const [createOpen, setCreateOpen] = useState(false);
   const [modal, setModal] = useState(null); // null | 'audience' | 'guide' | 'review'
   const [showSurvey, setShowSurvey] = useState(false);
@@ -320,6 +321,7 @@ export default function Library({ initialTab = 'templates' }) {
     if (query && !b.name.toLowerCase().includes(query.toLowerCase())) return false;
     if (category && !(b.componentId === 'amenity' && b.category === category)) return false;
     if (audience && !(b.componentId === 'amenity' && b.target === audience)) return false;
+    if (tag && !(b.tags || []).includes(tag)) return false;
     return true;
   };
 
@@ -496,6 +498,12 @@ export default function Library({ initialTab = 'templates' }) {
                   value={audience}
                   onChange={setAudience}
                   options={[{ label: 'All audiences', value: null }, { label: 'RC Club', value: 'rc-club' }, { label: 'Beach', value: 'beach' }]}
+                />
+                <FacetSelect
+                  label="Tag"
+                  value={tag}
+                  onChange={setTag}
+                  options={[{ label: 'All tags', value: null }, ...BLOCK_TAGS.map((t) => ({ label: t, value: t }))]}
                 />
               </div>
 

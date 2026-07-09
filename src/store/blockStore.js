@@ -137,6 +137,13 @@ export function resolveEmailContent(templateId, versionId) {
 
 // ── Mutations ─────────────────────────────────────────────────────────────
 
+export function updateBlockTags(id, tags) {
+  const block = state.blocks[id];
+  if (!block) return;
+  state = { ...state, blocks: { ...state.blocks, [id]: { ...block, tags } } };
+  notify();
+}
+
 export function renameBlock(id, name) {
   const block = state.blocks[id];
   if (!block || !name.trim()) return;
@@ -167,7 +174,7 @@ export function updateBlockValue(id, key, value) {
 // Insert a brand-new block (created via the AI "Create New …" flows). Returns the
 // generated id so the caller can navigate straight to the block's detail page.
 let createdSeq = 0;
-export function addBlock({ componentId, name, values, category, target }) {
+export function addBlock({ componentId, name, values, category, target, tags }) {
   createdSeq += 1;
   const slug =
     String(name || componentId)
@@ -180,6 +187,7 @@ export function addBlock({ componentId, name, values, category, target }) {
     id,
     componentId,
     name,
+    tags: tags || [],
     values: { ...values },
     ...(category ? { category } : {}),
     ...(target ? { target } : {}),
@@ -198,6 +206,7 @@ export function duplicateBlock(id) {
   return addBlock({
     componentId: src.componentId,
     name: `${src.name} (Copy)`,
+    tags: src.tags || [],
     values: src.values,
     category: src.category,
     target: src.target,

@@ -10,12 +10,13 @@ import {
   getUsage,
   resolveVersion,
   updateBlockValue,
+  updateBlockTags,
   renameBlock,
   duplicateBlock,
   toggleBlockInVersion,
   getAllVersions,
 } from '../store/blockStore';
-import { COMPONENTS } from '../content/blocks';
+import { COMPONENTS, BLOCK_TAGS } from '../content/blocks';
 import { LIBRARY_IMAGES } from '../content/emailContent';
 
 // ──────── Icons ────────
@@ -297,6 +298,69 @@ function BlockPreviewCard({ block }) {
   );
 }
 
+// ──────── Tag editor ────────
+
+function TagEditor({ blockId, tags }) {
+  const [open, setOpen] = useState(false);
+  const current = tags || [];
+  const available = BLOCK_TAGS.filter((t) => !current.includes(t));
+
+  const remove = (tag) => updateBlockTags(blockId, current.filter((t) => t !== tag));
+  const add = (tag) => { updateBlockTags(blockId, [...current, tag]); setOpen(false); };
+
+  return (
+    <div style={{ marginBottom: 24 }}>
+      <div style={{ fontSize: 13, fontWeight: 600, color: theme.color.text, marginBottom: 10 }}>Tags</div>
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginBottom: current.length ? 8 : 0 }}>
+        {current.map((tag) => (
+          <span
+            key={tag}
+            style={{ display: 'inline-flex', alignItems: 'center', gap: 5, fontSize: 12, fontWeight: 500, color: theme.color.primary, background: theme.color.aiBlueBg, border: `1px solid ${theme.color.aiBlueBorder}`, padding: '3px 10px', borderRadius: theme.radius.pill }}
+          >
+            {tag}
+            <button
+              onClick={() => remove(tag)}
+              style={{ background: 'none', border: 'none', cursor: 'pointer', color: theme.color.primary, fontSize: 14, lineHeight: 1, padding: '0 0 0 2px', display: 'flex', alignItems: 'center' }}
+              aria-label={`Remove ${tag}`}
+            >
+              ×
+            </button>
+          </span>
+        ))}
+        {available.length > 0 && (
+          <div style={{ position: 'relative' }}>
+            <button
+              onClick={() => setOpen((v) => !v)}
+              onBlur={() => setTimeout(() => setOpen(false), 150)}
+              style={{ display: 'inline-flex', alignItems: 'center', gap: 4, fontSize: 12, fontWeight: 500, color: theme.color.textMuted, background: '#F4F4F4', border: `1px dashed ${theme.color.borderStrong}`, padding: '3px 10px', borderRadius: theme.radius.pill, cursor: 'pointer' }}
+            >
+              + Add tag
+            </button>
+            {open && (
+              <div style={{ position: 'absolute', top: 32, left: 0, background: '#FFFFFF', border: `1px solid ${theme.color.border}`, borderRadius: theme.radius.md, boxShadow: theme.shadow.overlay, padding: '6px 0', zIndex: 10, minWidth: 160, maxHeight: 220, overflowY: 'auto' }}>
+                {available.map((tag) => (
+                  <button
+                    key={tag}
+                    onMouseDown={() => add(tag)}
+                    style={{ display: 'block', width: '100%', textAlign: 'left', background: 'transparent', border: 'none', padding: '7px 14px', fontSize: 13, color: theme.color.text, cursor: 'pointer', fontFamily: 'inherit' }}
+                    onMouseEnter={(e) => { e.currentTarget.style.background = theme.color.aiBlueBg; }}
+                    onMouseLeave={(e) => { e.currentTarget.style.background = 'transparent'; }}
+                  >
+                    {tag}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+      </div>
+      {current.length === 0 && (
+        <div style={{ fontSize: 12, color: theme.color.textSubtle }}>No tags yet — add one to help template versions find this block.</div>
+      )}
+    </div>
+  );
+}
+
 // ──────── Field inputs ────────
 
 function FieldLabel({ children }) {
@@ -508,6 +572,8 @@ export default function BlockDetail() {
             <div style={{ fontSize: 12, fontWeight: 700, color: theme.color.textSubtle, letterSpacing: 0.5, textTransform: 'uppercase', marginBottom: 20 }}>
               Edit block
             </div>
+            <TagEditor blockId={block.id} tags={block.tags} />
+            <div style={{ height: 1, background: theme.color.border, margin: '4px 0 22px' }} />
             {comp.fields.map((field) => (
               <Field key={field.key} field={field} value={block.values[field.key]} onChange={(v) => handleChange(field.key, v)} />
             ))}

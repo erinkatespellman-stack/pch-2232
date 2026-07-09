@@ -109,12 +109,24 @@ export default function BlockCard({ block, onOpen, onDuplicate }) {
         </button>
       )}
       <BlockThumb block={block} />
-      <div style={{ padding: '13px 15px 15px', display: 'flex', flexDirection: 'column', gap: 10, flex: 1 }}>
+      <div style={{ padding: '13px 15px 15px', display: 'flex', flexDirection: 'column', gap: 8, flex: 1 }}>
         <div style={{ fontSize: 15, fontWeight: 600, color: theme.color.text, lineHeight: 1.3 }}>{block.name}</div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
           <UsagePill count={count} />
           <AudienceBadge target={block.target} />
         </div>
+        {block.tags && block.tags.length > 0 && (
+          <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap' }}>
+            {block.tags.slice(0, 3).map((tag) => (
+              <span key={tag} style={{ fontSize: 11, fontWeight: 500, color: '#5A5A5A', background: '#F0F0F0', padding: '2px 8px', borderRadius: 20 }}>
+                {tag}
+              </span>
+            ))}
+            {block.tags.length > 3 && (
+              <span style={{ fontSize: 11, color: theme.color.textSubtle }}>+{block.tags.length - 3}</span>
+            )}
+          </div>
+        )}
       </div>
     </div>
   );

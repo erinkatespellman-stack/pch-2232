@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useRef, useEffect } from 'react';
 import theme from '../theme';
 import { TEMPLATE_KIND } from '../content/blocks';
 
@@ -124,6 +124,19 @@ function KindBadge({ kind }) {
 }
 
 export function MiniTemplate({ version, templateName, versionName, kind, highlightId }) {
+  const scrollRef = useRef(null);
+  const highlightRef = useRef(null);
+
+  const highlightedBlock = version ? version.blocks.find((b) => b.id === highlightId) : null;
+  const valueSnapshot = highlightedBlock ? JSON.stringify(highlightedBlock.values) : null;
+
+  useEffect(() => {
+    if (highlightRef.current && scrollRef.current) {
+      highlightRef.current.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [valueSnapshot]);
+
   if (!version) return null;
   const heroes = version.blocks.filter((b) => b.componentId === 'hero');
   const images = version.blocks.filter((b) => b.componentId === 'image');
@@ -135,6 +148,7 @@ export function MiniTemplate({ version, templateName, versionName, kind, highlig
     return (
       <div
         key={block.id}
+        ref={on ? highlightRef : null}
         style={{
           position: 'relative',
           outline: on ? `2px solid ${theme.color.primary}` : 'none',
@@ -145,7 +159,7 @@ export function MiniTemplate({ version, templateName, versionName, kind, highlig
       >
         {on && (
           <span style={{ position: 'absolute', top: 4, left: 4, zIndex: 2, fontSize: 9, fontWeight: 700, color: '#FFFFFF', background: theme.color.primary, padding: '2px 6px', borderRadius: 3, letterSpacing: 0.3, textTransform: 'uppercase' }}>
-            Editing
+            Live
           </span>
         )}
         {child}
@@ -154,21 +168,23 @@ export function MiniTemplate({ version, templateName, versionName, kind, highlig
   };
 
   return (
-    <div style={{ border: `1px solid ${theme.color.border}`, borderRadius: theme.radius.lg, overflow: 'hidden', background: '#FFFFFF', boxShadow: theme.shadow.card }}>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '11px 14px', borderBottom: `1px solid ${theme.color.borderSoft}`, background: '#FAFAFA' }}>
+    <div style={{ border: `1px solid ${theme.color.border}`, borderRadius: theme.radius.lg, overflow: 'hidden', background: '#FFFFFF', boxShadow: theme.shadow.card, display: 'flex', flexDirection: 'column' }}>
+      {/* Card header */}
+      <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '11px 14px', borderBottom: `1px solid ${theme.color.borderSoft}`, background: '#FAFAFA', flexShrink: 0 }}>
         <KindBadge kind={kind} />
         <span style={{ fontSize: 13, fontWeight: 600, color: theme.color.text }}>{templateName}</span>
         <span style={{ fontSize: 12, color: theme.color.textMuted }}>· {versionName}</span>
       </div>
 
-      <div style={{ maxHeight: 360, overflow: 'hidden' }}>
+      {/* Scrollable template body */}
+      <div ref={scrollRef} style={{ height: 480, overflowY: 'auto' }}>
         {heroes.map((b) => slot(b, <HeroBlockView block={b} height={120} />))}
         {images.map((b) => slot(b, <ImageBlockView block={b} height={120} />))}
-        {bodies.map((b) => slot(b, <BodyBlockView block={b} clamp={4} />))}
+        {bodies.map((b) => slot(b, <BodyBlockView block={b} />))}
         {amenities.length > 0 && (
           <div style={{ padding: '14px 16px 18px', borderTop: `1px solid ${theme.color.borderSoft}` }}>
             <div style={{ display: 'grid', gridTemplateColumns: amenities.length > 1 ? '1fr 1fr' : '1fr', gap: 14 }}>
-              {amenities.map((b) => slot(b, <AmenityBlockView block={b} imageHeight={84} />))}
+              {amenities.map((b) => slot(b, <AmenityBlockView block={b} imageHeight={100} />))}
             </div>
           </div>
         )}

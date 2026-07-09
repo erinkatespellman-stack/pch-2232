@@ -65,6 +65,17 @@ export const COMPONENTS = {
 // Order components appear in the library.
 export const COMPONENT_ORDER = ['amenity', 'hero', 'body-copy', 'image'];
 
+// ── Tag taxonomy ────────────────────────────────────────────────────────────
+// Tags live on blocks; template versions consume/filter by them.
+// Two groups: audience segments and content type.
+
+export const BLOCK_TAGS = [
+  // Audience
+  'beach', 'couples', 'family', 'rc-club', 'repeat-guest',
+  // Content type
+  'club', 'dining', 'holiday', 'outdoor', 'pool', 'seasonal', 'spa', 'wellness',
+];
+
 // ── Content blocks (instances) — seeded from the existing email content ─────
 
 const RAW_BLOCKS = [
@@ -73,6 +84,7 @@ const RAW_BLOCKS = [
     id: 'hero-default',
     componentId: 'hero',
     name: 'Default Welcome Hero',
+    tags: [],
     values: {
       image: '/images/library/beach-deck.png',
       eyebrow: 'YOUR ARRIVAL · OCEANFRONT RESORT',
@@ -83,6 +95,7 @@ const RAW_BLOCKS = [
     id: 'hero-rc-club',
     componentId: 'hero',
     name: 'RC Club Welcome Hero',
+    tags: ['rc-club', 'club'],
     values: {
       image: '/images/library/ocean-pool.png',
       eyebrow: 'CLUB LEVEL · YOUR PRIVATE RETREAT',
@@ -95,6 +108,7 @@ const RAW_BLOCKS = [
     id: 'body-default',
     componentId: 'body-copy',
     name: 'Pre-Arrival Body Copy',
+    tags: [],
     values: {
       text: `Dear [Guest Name],
 
@@ -110,6 +124,7 @@ Your Guest Relations Team`,
     id: 'body-rc-club',
     componentId: 'body-copy',
     name: 'RC Club Body Copy',
+    tags: ['rc-club', 'club'],
     values: {
       text: `Dear [Guest Name],
 
@@ -127,6 +142,7 @@ Your Guest Relations Team`,
     id: 'amenity-spa',
     componentId: 'amenity',
     name: 'Coastal Spa Ritual',
+    tags: ['spa', 'wellness', 'couples'],
     values: {
       image: '/images/amenities/spa.png',
       title: 'Coastal Spa Ritual',
@@ -140,6 +156,7 @@ Your Guest Relations Team`,
     id: 'amenity-beach-walk',
     componentId: 'amenity',
     name: 'Sunrise Beach Walk',
+    tags: ['beach', 'outdoor', 'family'],
     values: {
       image: '/images/library/beach-deck.png',
       title: 'Sunrise Beach Walk',
@@ -153,6 +170,7 @@ Your Guest Relations Team`,
     id: 'amenity-salt',
     componentId: 'amenity',
     name: 'Salt — Coastal Cuisine',
+    tags: ['dining', 'couples'],
     values: {
       image: '/images/amenities/michelin-dining.png',
       title: 'Salt — Coastal Cuisine',
@@ -166,6 +184,7 @@ Your Guest Relations Team`,
     id: 'amenity-pool',
     componentId: 'amenity',
     name: 'Seasonal Pool Enhancements',
+    tags: ['pool', 'outdoor', 'family'],
     values: {
       image: '/images/amenities/seasonal-pool.png',
       title: 'Seasonal Pool Enhancements',
@@ -179,6 +198,7 @@ Your Guest Relations Team`,
     id: 'amenity-christmas-tree',
     componentId: 'amenity',
     name: 'Angel Christmas Tree',
+    tags: ['seasonal', 'holiday'],
     values: {
       image: '/images/amenities/angel-christmas-tree.png',
       title: 'Angel Christmas Tree',
@@ -192,6 +212,7 @@ Your Guest Relations Team`,
     id: 'amenity-rooftop',
     componentId: 'amenity',
     name: 'Rooftop Terrace & Bar',
+    tags: ['dining', 'couples', 'repeat-guest'],
     values: {
       image: '/images/amenities/rooftop-terrace.png',
       title: 'Rooftop Terrace & Bar',
@@ -205,6 +226,7 @@ Your Guest Relations Team`,
     id: 'amenity-club-lounge',
     componentId: 'amenity',
     name: 'Club Lounge Access',
+    tags: ['rc-club', 'club'],
     values: {
       image: '/images/library/bar-cocktail.png',
       title: 'Club Lounge Access',
@@ -220,6 +242,7 @@ Your Guest Relations Team`,
     id: 'image-ocean-pool',
     componentId: 'image',
     name: 'Oceanfront Pool',
+    tags: ['pool', 'outdoor'],
     values: {
       image: '/images/library/ocean-pool.png',
       caption: 'Oceanfront pool overlooking the Atlantic',
@@ -230,6 +253,7 @@ Your Guest Relations Team`,
     id: 'image-beach-deck',
     componentId: 'image',
     name: 'Sunrise Beach Deck',
+    tags: ['beach', 'outdoor'],
     values: {
       image: '/images/library/beach-deck.png',
       caption: 'Private boardwalk to the shoreline',

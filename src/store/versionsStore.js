@@ -24,6 +24,26 @@ const initial = [
     variant: 'rc-club',
     exists: false,
   },
+  {
+    key: 'family',
+    name: 'Family',
+    persona: 'Family',
+    status: 'Draft',
+    scheduledAt: null,
+    lastEdited: 'Jun 10, 2026',
+    variant: 'default',
+    exists: true,
+  },
+  {
+    key: 'repeat-guest',
+    name: 'Repeat Guest',
+    persona: 'Repeat',
+    status: 'Draft',
+    scheduledAt: null,
+    lastEdited: 'Jun 10, 2026',
+    variant: 'default',
+    exists: true,
+  },
 ];
 
 let state = { versions: initial };
