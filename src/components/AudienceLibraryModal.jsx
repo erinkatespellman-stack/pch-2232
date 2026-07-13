@@ -115,6 +115,45 @@ function AudienceCard({ item, onPick }) {
   );
 }
 
+function CloseIcon() {
+  return (
+    <svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden>
+      <path d="M2 2l10 10M12 2 2 12" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+function CloseButton({ onClick }) {
+  const [hover, setHover] = useState(false);
+  return (
+    <button
+      onClick={onClick}
+      onMouseEnter={() => setHover(true)}
+      onMouseLeave={() => setHover(false)}
+      aria-label="Close"
+      style={{
+        position: 'absolute',
+        top: 16,
+        right: 16,
+        width: 30,
+        height: 30,
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        background: hover ? '#F0F0F0' : 'transparent',
+        border: 'none',
+        borderRadius: '50%',
+        color: theme.color.textMuted,
+        cursor: 'pointer',
+        transition: `background ${theme.motion.fast}`,
+        zIndex: 2,
+      }}
+    >
+      <CloseIcon />
+    </button>
+  );
+}
+
 function SectionLabel({ children }) {
   return (
     <div style={{ fontSize: 12, fontWeight: 700, color: theme.color.textMuted, letterSpacing: 0.4, textTransform: 'uppercase', margin: '4px 0 12px' }}>
@@ -150,6 +189,7 @@ export default function AudienceLibraryModal({ onCancel, onPick }) {
       <div
         onClick={(e) => e.stopPropagation()}
         style={{
+          position: 'relative',
           background: '#FFFFFF',
           width: 960,
           maxWidth: '100%',
@@ -160,6 +200,8 @@ export default function AudienceLibraryModal({ onCancel, onPick }) {
           flexDirection: 'column',
         }}
       >
+        <CloseButton onClick={onCancel} />
+
         {/* Header */}
         <div style={{ padding: '24px 28px 12px' }}>
           <div style={{ fontSize: 20, fontWeight: 600, color: theme.color.text, marginBottom: 6 }}>
@@ -172,7 +214,7 @@ export default function AudienceLibraryModal({ onCancel, onPick }) {
         </div>
 
         {/* Body */}
-        <div style={{ flex: 1, overflowY: 'auto', padding: '12px 28px 8px' }}>
+        <div style={{ flex: 1, overflowY: 'auto', padding: '12px 28px 24px' }}>
           <SectionLabel>Everyone</SectionLabel>
           <div style={grid}>
             <AudienceCard item={EVERYONE} onPick={handlePick} />
@@ -196,24 +238,6 @@ export default function AudienceLibraryModal({ onCancel, onPick }) {
           <div style={grid}>
             <AudienceCard item={CUSTOM} onPick={handlePick} />
           </div>
-        </div>
-
-        {/* Footer */}
-        <div
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'flex-end',
-            padding: '14px 28px 22px',
-            borderTop: `1px solid ${theme.color.borderSoft}`,
-          }}
-        >
-          <button
-            onClick={onCancel}
-            style={{ background: 'transparent', border: 'none', color: theme.color.textMuted, fontSize: 13, cursor: 'pointer', padding: '8px 4px' }}
-          >
-            Cancel
-          </button>
         </div>
       </div>
     </div>

@@ -15,6 +15,45 @@ function CheckIcon({ color = '#FFFFFF' }) {
   );
 }
 
+function CloseIcon() {
+  return (
+    <svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden>
+      <path d="M2 2l10 10M12 2 2 12" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+function CloseButton({ onClick }) {
+  const [hover, setHover] = React.useState(false);
+  return (
+    <button
+      onClick={onClick}
+      onMouseEnter={() => setHover(true)}
+      onMouseLeave={() => setHover(false)}
+      aria-label="Close"
+      style={{
+        position: 'absolute',
+        top: 16,
+        right: 16,
+        width: 30,
+        height: 30,
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        background: hover ? '#F0F0F0' : 'transparent',
+        border: 'none',
+        borderRadius: '50%',
+        color: theme.color.textMuted,
+        cursor: 'pointer',
+        transition: `background ${theme.motion.fast}`,
+        zIndex: 2,
+      }}
+    >
+      <CloseIcon />
+    </button>
+  );
+}
+
 function AmenityCard({ amenity }) {
   const added = amenity.added;
   return (
@@ -93,7 +132,7 @@ function AmenityCard({ amenity }) {
   );
 }
 
-export default function ReviewAmenitiesModal({ onCancel, onDone }) {
+export default function ReviewAmenitiesModal({ onCancel, onBack, onDone }) {
   const { discovered, target, audienceLabel } = useAmenityState();
   const addedCount = discovered.filter((a) => a.added).length;
   const targeted = target !== 'property-wide';
@@ -117,6 +156,7 @@ export default function ReviewAmenitiesModal({ onCancel, onDone }) {
       <div
         onClick={(e) => e.stopPropagation()}
         style={{
+          position: 'relative',
           background: '#FFFFFF',
           width: 980,
           maxWidth: '100%',
@@ -127,7 +167,9 @@ export default function ReviewAmenitiesModal({ onCancel, onDone }) {
           flexDirection: 'column',
         }}
       >
-        <div style={{ padding: '24px 28px 8px' }}>
+        <CloseButton onClick={onCancel} />
+
+        <div style={{ padding: '24px 50px 8px 28px' }}>
           <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 16 }}>
             <div>
               <div style={{ fontSize: 20, fontWeight: 600, color: theme.color.text, marginBottom: 6 }}>
@@ -199,12 +241,14 @@ export default function ReviewAmenitiesModal({ onCancel, onDone }) {
             marginTop: 4,
           }}
         >
-          <button
-            onClick={onCancel}
-            style={{ background: 'transparent', border: 'none', color: theme.color.textMuted, fontSize: 13, cursor: 'pointer', padding: '8px 4px' }}
-          >
-            Cancel
-          </button>
+          {onBack ? (
+            <button
+              onClick={onBack}
+              style={{ background: 'transparent', border: 'none', color: theme.color.textMuted, fontSize: 13, cursor: 'pointer', padding: '8px 4px' }}
+            >
+              ← Back
+            </button>
+          ) : <span />}
           <button
             onClick={() => {
               trackClick('amenities_done', { addedCount });

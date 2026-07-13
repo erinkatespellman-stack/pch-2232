@@ -567,7 +567,7 @@ export default function Library({ initialTab = 'templates' }) {
         <GuideAIModal onCancel={() => setModal(null)} onBack={() => setModal('audience')} onNext={() => setModal('review')} />
       )}
       {modal === 'review' && (
-        <ReviewAmenitiesModal onCancel={() => setModal(null)} onDone={finishDiscovery} />
+        <ReviewAmenitiesModal onCancel={() => setModal(null)} onBack={() => setModal('guide')} onDone={finishDiscovery} />
       )}
 
       {/* AI-assisted text / image block creation */}

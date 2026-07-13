@@ -30,6 +30,45 @@ function ArrowRight() {
   );
 }
 
+function CloseIcon() {
+  return (
+    <svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden>
+      <path d="M2 2l10 10M12 2 2 12" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+function CloseButton({ onClick }) {
+  const [hover, setHover] = useState(false);
+  return (
+    <button
+      onClick={onClick}
+      onMouseEnter={() => setHover(true)}
+      onMouseLeave={() => setHover(false)}
+      aria-label="Close"
+      style={{
+        position: 'absolute',
+        top: 16,
+        right: 16,
+        width: 30,
+        height: 30,
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        background: hover ? '#F0F0F0' : 'transparent',
+        border: 'none',
+        borderRadius: '50%',
+        color: theme.color.textMuted,
+        cursor: 'pointer',
+        transition: `background ${theme.motion.fast}`,
+        zIndex: 2,
+      }}
+    >
+      <CloseIcon />
+    </button>
+  );
+}
+
 // Segmented control (One amenity | Multiple from my website)
 function Segmented({ value, onChange }) {
   const options = [
@@ -133,6 +172,7 @@ export default function GuideAIModal({ onCancel, onNext, onBack }) {
       <div
         onClick={(e) => e.stopPropagation()}
         style={{
+          position: 'relative',
           background: '#FFFFFF',
           width: 540,
           maxWidth: '100%',
@@ -142,6 +182,8 @@ export default function GuideAIModal({ onCancel, onNext, onBack }) {
           boxShadow: theme.shadow.modal,
         }}
       >
+        <CloseButton onClick={onCancel} />
+
         <div style={{ padding: '24px 28px 28px' }}>
           {/* Header */}
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 6 }}>
@@ -276,19 +318,21 @@ export default function GuideAIModal({ onCancel, onNext, onBack }) {
 
           {/* Footer */}
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginTop: 26 }}>
-            <button
-              onClick={onCancel}
-              style={{
-                background: 'transparent',
-                border: 'none',
-                color: theme.color.textMuted,
-                fontSize: 13,
-                cursor: 'pointer',
-                padding: '8px 4px',
-              }}
-            >
-              Cancel
-            </button>
+            {onBack ? (
+              <button
+                onClick={onBack}
+                style={{
+                  background: 'transparent',
+                  border: 'none',
+                  color: theme.color.textMuted,
+                  fontSize: 13,
+                  cursor: 'pointer',
+                  padding: '8px 4px',
+                }}
+              >
+                ← Back
+              </button>
+            ) : <span />}
             <button
               onClick={handleNext}
               style={{
